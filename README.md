@@ -42,17 +42,21 @@ flowchart TD
       AppGW["Application Gateway: appgw-aca-demo"]
       CAE["Container Apps Environment: cae-internal-demo"]
       CA["Container App: ca-hello-world"]
-      DNS["Private DNS Zone: <aca default domain>"]
-      LAW["Log Analytics Workspace: law-aca-demo-<suffix>"]
+      DNS["Private DNS Zone: aca default domain"]
+      LAW["Log Analytics Workspace: law-aca-demo-suffix"]
     end
 
-    User --> Internet --> PIP --> AppGW
-    AppGW -->|Backend pool (FQDN)| CA
+    User --> Internet
+    Internet --> PIP
+    PIP --> AppGW
+    AppGW -->|Backend pool FQDN| CA
     AppGW --> SubnetAppGW
-    CA --> CAE --> SubnetACA --> VNet --> RG
+    CA --> CAE
+    CAE --> SubnetACA
+    SubnetACA --> VNet
+    VNet --> RG
     CAE --> LAW
     DNS --> VNet
-
 ```
 
 ### Architecture notes
