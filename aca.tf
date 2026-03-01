@@ -22,8 +22,52 @@ resource "azurerm_container_app_environment" "env" {
 }
 
 # =================================================
-# Internal Container App
+# Backend Container App (Internal only)
 # =================================================
+# external_enabled = false is the Zero Trust boundary here.
+# The backend has NO ingress from outside the Container App Environment —
+# not from the VNet, not from the Application Gateway, not from the internet.
+# Only sibling apps inside the same CAE can resolve and reach its internal FQDN.
+# This FQDN follows the pattern:
+#   <app-name>.internal.<cae-default-domain>
+resource "azurerm_container_app" "backend" {
+  name                         = "ca-backend-api"
+  container_app_environment_id = azurerm_container_app_environment.env.id
+  resource_group_name          = azurerm_resource_group.rg.name
+  revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
+
+  template {
+    container {
+      name   = "backend-api"
+      # Placeholder image — replace with ACR image reference in Part 3
+      # e.g. "${azurerm_container_registry.acr.login_server}/backend:latest"
+      image  = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
+      cpu    = 0.25
+      memory = "0.5Gi"
+    }
+    min_replicas = 1
+    max_replicas = 3
+  }
+
+  ingress {
+    external_enabled = false
+    target_port      = 80
+    transport        = "auto"
+
+    traffic_weight {
+      latest_revision = true
+      percentage      = 100
+    }
+  }
+}
+
+# =================================================
+# Frontend Container App (Public via App Gateway)
+# =================================================
+# BACKEND_API_URL is injected as an env var so the frontend
+# never hardcodes the backend address. The internal FQDN is only
+# resolvable from within the CAE — traffic never leaves the environment.
 resource "azurerm_container_app" "app" {
   name                         = "ca-hello-world"
   container_app_environment_id = azurerm_container_app_environment.env.id
@@ -31,13 +75,17 @@ resource "azurerm_container_app" "app" {
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
 
-
   template {
     container {
       name   = "hello-world"
       image  = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
       cpu    = 0.25
       memory = "0.5Gi"
+
+      env {
+        name  = "BACKEND_API_URL"
+        value = "http://${azurerm_container_app.backend.ingress[0].fqdn}"
+      }
     }
     min_replicas = 1
     max_replicas = 3

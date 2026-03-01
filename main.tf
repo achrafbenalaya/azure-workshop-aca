@@ -46,3 +46,16 @@ output "private_dns_zone_name" {
   value       = azurerm_private_dns_zone.aca_dns.name
   description = "Private DNS Zone name for Container Apps"
 }
+
+# =================================================
+# Part 2 Outputs
+# =================================================
+output "acr_login_server" {
+  value       = azurerm_container_registry.acr.login_server
+  description = "ACR login server — used as image prefix in container definitions"
+}
+
+output "backend_app_fqdn" {
+  value       = azurerm_container_app.backend.ingress[0].fqdn
+  description = "Internal FQDN of the Backend Container App (resolvable only within the CAE)"
+}
