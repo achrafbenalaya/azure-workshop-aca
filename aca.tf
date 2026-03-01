@@ -37,6 +37,17 @@ resource "azurerm_container_app" "backend" {
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
 
+  # Part 3: System-assigned Managed Identity for credential-free ACR pulls
+  identity {
+    type = "SystemAssigned"
+  }
+
+  # Part 3: Pull images from ACR using Managed Identity (no admin credentials)
+  registry {
+    server   = azurerm_container_registry.acr.login_server
+    identity = "System"
+  }
+
   template {
     container {
       name   = "backend-api"
@@ -74,6 +85,17 @@ resource "azurerm_container_app" "app" {
   resource_group_name          = azurerm_resource_group.rg.name
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
+
+  # Part 3: System-assigned Managed Identity for credential-free ACR pulls
+  identity {
+    type = "SystemAssigned"
+  }
+
+  # Part 3: Pull images from ACR using Managed Identity (no admin credentials)
+  registry {
+    server   = azurerm_container_registry.acr.login_server
+    identity = "System"
+  }
 
   template {
     container {
